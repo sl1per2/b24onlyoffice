@@ -11,3 +11,4 @@
 - [docs/02-remediation-and-platforms.md](docs/02-remediation-and-platforms.md) — исправления, ОС, репозитории, безопасность платформы
 - [docs/03-weaknesses.md](docs/03-weaknesses.md) — слабости и риски идеи
 - [docs/04-roadmap-and-improvements.md](docs/04-roadmap-and-improvements.md) — MVP, этапы, команда, улучшения
+- [docs/05-one-click-update.md](docs/05-one-click-update.md) — режим «обновить всё по кнопке»: план, ограждения, отчёт
