@@ -15,4 +15,5 @@
 - [docs/06-agent-trust.md](docs/06-agent-trust.md) — как агент принимает команды только от сервера (модель доверия)
 - [docs/07-ui.md](docs/07-ui.md) — визуал и UX
 - [docs/08-product-roadmap.md](docs/08-product-roadmap.md) — план развития до конечного продукта: фазы, гейты, команда, бюджет
+- [docs/09-scanner-strategy.md](docs/09-scanner-strategy.md) — какой сканер работает внутри (и почему не один)
 - [ui/prototype.html](ui/prototype.html) — интерактивный прототип интерфейса (открыть в браузере)
