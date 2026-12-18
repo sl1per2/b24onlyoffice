@@ -1,0 +1,24 @@
+Package: openssl
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 2752
+Architecture: amd64
+Version: 3.0.11-1~deb12u2
+
+Package: curl
+Status: install ok installed
+Priority: optional
+Architecture: amd64
+Version: 7.88.1-10+deb12u5
+Depends: libcurl4
+
+Package: removed-pkg
+Status: deinstall ok config-files
+Architecture: amd64
+Version: 1.0.0
+
+Package: libssl3
+Status: install ok installed
+Architecture: amd64
+Version: 3.0.11-1~deb12u2

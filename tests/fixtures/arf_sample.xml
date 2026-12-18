@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<arf:asset-report-collection xmlns:arf="http://scap.nist.gov/schema/arf/1.1"
+                             xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2">
+  <xccdf:Benchmark id="xccdf_org.ssgproject.content_benchmark_DEBIAN-12">
+    <xccdf:title>Guide to the Secure Configuration of Debian 12</xccdf:title>
+    <xccdf:Rule id="xccdf_org.ssgproject.content_rule_sshd_disable_root_login" severity="high">
+      <xccdf:title>Disable SSH Root Login</xccdf:title>
+    </xccdf:Rule>
+    <xccdf:Rule id="xccdf_org.ssgproject.content_rule_kernel_dmesg_restrict" severity="low">
+      <xccdf:title>Restrict Access to Kernel Message Buffer</xccdf:title>
+    </xccdf:Rule>
+  </xccdf:Benchmark>
+  <xccdf:TestResult id="xccdf_org.open-scap_testresult_standard">
+    <xccdf:title>SCAP Security Guide</xccdf:title>
+    <xccdf:rule-result idref="xccdf_org.ssgproject.content_rule_package_audit_installed" severity="medium">
+      <xccdf:result>pass</xccdf:result>
+    </xccdf:rule-result>
+    <xccdf:rule-result idref="xccdf_org.ssgproject.content_rule_sshd_disable_root_login" severity="high">
+      <xccdf:result>fail</xccdf:result>
+    </xccdf:rule-result>
+    <xccdf:rule-result idref="xccdf_org.ssgproject.content_rule_kernel_dmesg_restrict" severity="low">
+      <xccdf:result>fail</xccdf:result>
+    </xccdf:rule-result>
+  </xccdf:TestResult>
+</arf:asset-report-collection>

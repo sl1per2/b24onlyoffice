@@ -19,6 +19,7 @@
 | [07-ui.md](07-ui.md) | Визуал и UX + живой прототип [`ui/prototype.html`](../ui/prototype.html) |
 | [08-product-roadmap.md](08-product-roadmap.md) | План развития до GA и сертифицированной версии: фазы, гейты, команда, бюджет, риски |
 | [09-scanner-strategy.md](09-scanner-strategy.md) | Что работает «внутри»: три механизма обнаружения, интеграции, лицензии |
+| [10-cpp-implementation.md](10-cpp-implementation.md) | Реализация: единый C++-агент (инвентарь + OpenSCAP), PostgreSQL, сборка, тесты, долги |
 
 ## Вердикт в одном абзаце
 

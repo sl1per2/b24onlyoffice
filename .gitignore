@@ -1,0 +1,21 @@
+# Сборка
+build/
+cmake-build-*/
+*.o
+*.a
+*.so
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+
+# Артефакты агента и спула (локальные данные, не для git)
+/var/
+spool/
+state/
+*.jsonl
+
+# Редакторы/ОС
+.vscode/
+.idea/
+*.swp
+.DS_Store
