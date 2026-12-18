@@ -15,6 +15,8 @@
 | [03-weaknesses.md](03-weaknesses.md) | Слабости и риски идеи: 30+ пунктов по категориям + как закрывать |
 | [04-roadmap-and-improvements.md](04-roadmap-and-improvements.md) | MVP, этапы, команда, оценки, метрики, идеи улучшений и дифференциаторы |
 | [05-one-click-update.md](05-one-click-update.md) | Режим «обновить всё по кнопке»: почему это правильный MVP и какая обвязка нужна |
+| [06-agent-trust.md](06-agent-trust.md) | Модель доверия агента: mTLS, подписанные задания, allowlist, изоляция привилегий, матрица угроз |
+| [07-ui.md](07-ui.md) | Визуал и UX + живой прототип [`ui/prototype.html`](../ui/prototype.html) |
 
 ## Вердикт в одном абзаце
 

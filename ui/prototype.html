@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контур — управление уязвимостями и обновлениями</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --panel:#fff; --ink:#0f172a; --muted:#64748b; --line:#e4e8ef;
+    --accent:#2563eb; --accent-soft:#eff4ff;
+    --danger:#dc2626; --danger-soft:#fef2f2;
+    --warn:#d97706; --warn-soft:#fffbeb;
+    --ok:#059669; --ok-soft:#ecfdf5;
+    --violet:#7c3aed; --violet-soft:#f5f3ff;
+    --side:#0b1220; --side-2:#141d2f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- sidebar ---------- */
+  .side{
+    width:236px;flex:0 0 236px;background:var(--side);color:#cbd5e1;
+    display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+  .brand .logo{
+    width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#7c3aed);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:0 0 32px;
+  }
+  .brand b{color:#fff;font-size:15px;letter-spacing:.2px;display:block;line-height:1.15}
+  .brand span{font-size:11px;color:#7c8aa5}
+  .nav{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+    color:#c3cddd;cursor:pointer;font-size:13.5px;border:0;background:none;text-align:left;width:100%;
+    font-family:inherit;
+  }
+  .nav-item svg{flex:0 0 16px;opacity:.85}
+  .nav-item:hover{background:var(--side-2);color:#fff}
+  .nav-item.active{background:#1d2b45;color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+  .nav-item .count{
+    margin-left:auto;background:#27354e;color:#cbd5e1;border-radius:20px;padding:1px 7px;font-size:11px;
+  }
+  .nav-item.active .count{background:var(--accent);color:#fff}
+  .side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid #1c2740;font-size:11px;color:#6b7a94}
+  .side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px}
+
+  /* ---------- main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .top{
+    display:flex;align-items:center;gap:14px;padding:14px 26px;background:rgba(255,255,255,.85);
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px);
+  }
+  .crumb{font-size:13px;color:var(--muted)}
+  .crumb b{color:var(--ink);font-weight:600}
+  .search{
+    margin-left:auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:9px;padding:7px 11px;min-width:240px;color:var(--muted);font-size:13px;
+  }
+  .search input{border:0;outline:0;font:inherit;color:var(--ink);width:100%;background:transparent}
+  .env{
+    display:flex;align-items:center;gap:7px;font-size:12.5px;border:1px solid var(--line);background:#fff;
+    border-radius:9px;padding:7px 11px;color:var(--ink);
+  }
+  .env .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid #d9e4ff;
+  }
+  .content{padding:24px 26px 60px;max-width:1400px;width:100%}
+  .screen{display:none}
+  .screen.active{display:block}
+
+  h1{font-size:21px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+  h2{font-size:14px;margin:0 0 12px;letter-spacing:.2px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .spacer{margin-left:auto}
+
+  /* ---------- cards & grid ---------- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card.pad0{padding:0;overflow:hidden}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .kpi .label{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .kpi .val{font-size:26px;font-weight:650;letter-spacing:-.6px;margin-top:4px;display:flex;align-items:baseline;gap:8px}
+  .kpi .val small{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+  .kpi .delta{font-size:11.5px;margin-top:3px}
+  .up{color:var(--danger)} .down{color:var(--ok)} .flat{color:var(--muted)}
+  .grid-2{display:grid;grid-template-columns:1.35fr .95fr;gap:16px;margin-bottom:16px}
+  .grid-2b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  @media (max-width:1080px){.grid-2,.grid-2b{grid-template-columns:1fr}}
+
+  /* ---------- badges ---------- */
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 7px;
+    font-size:11px;font-weight:600;letter-spacing:.2px;white-space:nowrap;
+  }
+  .b-p0{background:var(--danger-soft);color:#b91c1c;border:1px solid #fecaca}
+  .b-p1{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}
+  .b-p2{background:var(--warn-soft);color:#b45309;border:1px solid #fde68a}
+  .b-p3{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+  .b-ok{background:var(--ok-soft);color:#047857;border:1px solid #a7f3d0}
+  .b-info{background:var(--accent-soft);color:#1d4ed8;border:1px solid #c7dbff}
+  .b-violet{background:var(--violet-soft);color:#6d28d9;border:1px solid #ddd6fe}
+  .b-mute{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+
+  /* ---------- tables ---------- */
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);
+    font-weight:600;background:#f8fafc;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  tbody td{padding:10px 12px;border-bottom:1px solid #eef2f7;font-size:13px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafbfe}
+  tbody tr.selected{background:var(--accent-soft)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  .muted{color:var(--muted)}
+  .nowrap{white-space:nowrap}
+  .name{font-weight:550}
+
+  /* ---------- dots ---------- */
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+  .d-ok{background:var(--ok)} .d-warn{background:var(--warn)} .d-bad{background:var(--danger)} .d-off{background:#cbd5e1}
+
+  /* ---------- bars ---------- */
+  .bar{height:7px;border-radius:6px;background:#eef2f7;overflow:hidden;min-width:60px}
+  .bar>i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .bar.danger>i{background:var(--danger)}
+  .bar.ok>i{background:var(--ok)}
+  .barline{display:grid;grid-template-columns:86px 1fr 40px;gap:10px;align-items:center;margin-bottom:9px;font-size:12.5px}
+  .barline span:last-child{text-align:right;color:var(--muted)}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);padding:8px 13px;font:inherit;font-size:13px;font-weight:550;
+    cursor:pointer;transition:.12s;
+  }
+  .btn:hover{background:#f8fafc}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#1d4ed8}
+  .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .btn.danger:hover{background:#b91c1c}
+  .btn.ghost-danger{background:#fff;border-color:#fecaca;color:#b91c1c}
+  .btn.ghost-danger:hover{background:var(--danger-soft)}
+  .btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-link{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;font-size:12.5px;padding:0}
+
+  /* ---------- chips ---------- */
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{
+    border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:12.5px;
+    cursor:pointer;color:var(--muted);
+  }
+  .chip.active{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* ---------- update screen ---------- */
+  .actions3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  @media (max-width:900px){.actions3{grid-template-columns:1fr}}
+  .action{
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:#fff;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .action h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:8px}
+  .action p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .action.rec{border-color:#bfd3ff;box-shadow:0 0 0 3px rgba(37,99,235,.07)}
+  .action .btn{margin-top:auto;justify-content:center}
+  .plan-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .est{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:16px}
+  .est div{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .est .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .est .v{font-size:17px;font-weight:620;margin-top:2px}
+  .warnbox{background:var(--warn-soft);border:1px solid #fde68a;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  .warnbox h4{margin:0 0 6px;font-size:12.5px;color:#92400e;text-transform:uppercase;letter-spacing:.5px}
+  .warnbox ul{margin:0;padding-left:18px;font-size:13px;color:#78350f;line-height:1.6}
+  .waves{display:flex;flex-direction:column;gap:10px}
+  .wave{display:grid;grid-template-columns:120px 1fr 110px;gap:12px;align-items:center;font-size:12.5px}
+  .wave .w-name{font-weight:550}
+  .hidden{display:none !important}
+
+  /* ---------- trust screen ---------- */
+  .chain{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-bottom:6px}
+  .node{
+    flex:1 1 150px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;min-width:140px;
+  }
+  .node .t{font-size:12.5px;font-weight:600;margin-bottom:3px}
+  .node .s{font-size:11px;color:var(--muted);line-height:1.35}
+  .arrow{display:grid;place-items:center;color:#94a3b8;padding:0 6px;font-size:16px;flex:0 0 auto}
+  .node.good{border-color:#a7f3d0;background:var(--ok-soft)}
+  .node.key{border-color:#ddd6fe;background:var(--violet-soft)}
+  .code{
+    background:#0b1220;color:#cbd5e1;border-radius:10px;padding:14px 16px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;margin:0;
+  }
+  .code .k{color:#93c5fd} .code .s{color:#86efac} .code .c{color:#64748b}
+  .kill{
+    border:1px solid #fecaca;background:var(--danger-soft);border-radius:var(--radius);padding:14px 16px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .kill .txt{flex:1;min-width:220px}
+  .kill b{color:#b91c1c}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:100;padding:20px;
+  }
+  .overlay.hidden{display:none}
+  .modal{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 8px;font-size:17px}
+  .modal p{margin:0 0 14px;color:var(--muted);font-size:13px}
+  .modal input{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit;outline:0;
+  }
+  .modal input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .note{font-size:12px;color:var(--muted);margin-top:14px}
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:13px;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .toast.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">К</div>
+      <div><b>Контур</b><span>уязвимости и обновления</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-target="overview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Обзор
+      </button>
+      <button class="nav-item" data-target="assets">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Активы <span class="count">1 842</span>
+      </button>
+      <button class="nav-item" data-target="findings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v6c0 4.5-3.2 7.6-8 8-4.8-.4-8-3.5-8-8V7l8-4z"/><path d="M12 8v4M12 15.5v.5"/></svg>
+        Находки <span class="count">312</span>
+      </button>
+      <button class="nav-item" data-target="update">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+        Обновление
+      </button>
+      <button class="nav-item" data-target="trust">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M17 3l4 4M14 6l3 3"/></svg>
+        Агенты и доверие
+      </button>
+      <button class="nav-item" data-target="reports">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        Отчёты
+      </button>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot"></span>Фиды обновлены 12 мин назад</div>
+      <div style="margin-top:6px">Контур 0.4.1 · air-gap</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Контур / <b id="crumb">Обзор</b></div>
+      <label class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input placeholder="Хост, CVE, пакет, KB…">
+      </label>
+      <div class="env"><span class="dot"></span>Прод · Москва</div>
+      <div class="avatar">АИ</div>
+    </header>
+
+    <div class="content">
+
+      <!-- ============ 1. ОБЗОР ============ -->
+      <section class="screen active" id="s-overview">
+        <h1>Обзор</h1>
+        <p class="sub">Состояние парка на 18 декабря 2026, 21:14 · снимок знаний KB-2026.12.18</p>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Открыто P0</div>
+            <div class="val">12 <small>из 1 842 хостов</small></div>
+            <div class="delta down">−4 за неделю</div>
+          </div>
+          <div class="kpi">
+            <div class="label">MTTR по P0/P1</div>
+            <div class="val">3,2 <small>дня</small></div>
+            <div class="delta down">−0,8 к прошлому месяцу</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Покрытие агентом</div>
+            <div class="val">94%</div>
+            <div class="delta flat">47 активов без агента</div>
+          </div>
+          <div class="kpi">
+            <div class="label">KEV закрыто</div>
+            <div class="val">91%</div>
+            <div class="delta down">+6 п.п. за месяц</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Успешность кампаний</div>
+            <div class="val">98,6%</div>
+            <div class="delta flat">откатов: 3 из 1 842</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="row" style="margin-bottom:10px">
+              <h2 style="margin:0">Открытые находки, 30 дней</h2>
+              <span class="spacer"></span>
+              <span class="badge b-info">тренд −38%</span>
+            </div>
+            <svg viewBox="0 0 600 150" width="100%" height="150" preserveAspectRatio="none" role="img" aria-label="График снижения находок">
+              <polygon points="0,44 50,52 100,48 150,60 200,55 250,70 300,64 350,80 400,74 450,88 500,84 550,96 600,92 600,150 0,150"
+                       fill="rgba(37,99,235,.10)"></polygon>
+              <polyline points="0,44 50,52 100,48 150,60 200,55 250,70 300,64 350,80 400,74 450,88 500,84 550,96 600,92"
+                        fill="none" stroke="#2563eb" stroke-width="2.5"></polyline>
+              <line x1="0" y1="120" x2="600" y2="120" stroke="#e4e8ef" stroke-width="1"></line>
+            </svg>
+            <div class="row muted" style="font-size:11.5px;margin-top:6px">
+              <span>19 ноя</span><span class="spacer"></span><span>18 дек</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Распределение по ОС</h2>
+            <div class="barline"><span>Ubuntu</span><div class="bar"><i style="width:42%"></i></div><span>774</span></div>
+            <div class="barline"><span>Astra Linux</span><div class="bar"><i style="width:24%"></i></div><span>442</span></div>
+            <div class="barline"><span>Windows Server</span><div class="bar"><i style="width:18%"></i></div><span>331</span></div>
+            <div class="barline"><span>Debian</span><div class="bar"><i style="width:12%"></i></div><span>221</span></div>
+            <div class="barline"><span>Неучтённые</span><div class="bar danger"><i style="width:3%"></i></div><span>47</span></div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+            <h2>Здоровье фидов</h2>
+            <div style="font-size:12.5px;line-height:2">
+              <div><span class="dot d-ok"></span>БДУ ФСТЭК — выгрузка 18.12, 86 412 записей</div>
+              <div><span class="dot d-ok"></span>NVD / OSV — инкремент 12 мин назад</div>
+              <div><span class="dot d-ok"></span>Ubuntu USN / Debian OVAL — 21 мин</div>
+              <div><span class="dot d-warn"></span>Бюллетени Astra — задержка 6 ч</div>
+              <div><span class="dot d-ok"></span>MSRC / KEV / EPSS — 14 мин</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card pad0">
+          <div class="row" style="padding:14px 16px 10px">
+            <h2 style="margin:0">Требует внимания сегодня</h2>
+            <span class="spacer"></span>
+            <button class="btn sm" onclick="go('findings')">Все находки</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Приоритет</th><th>Уязвимость</th><th>ПО / версия</th><th>Хостов</th><th>Экспозиция</th><th>SLA</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge b-p0">P0</span></td>
+                <td><span class="name">CVE-2026-41882</span> <span class="badge b-violet">KEV</span><div class="muted mono">BDU:2026-04512</div></td>
+                <td>OpenSSL 3.0.2<div class="muted">Ubuntu 22.04 / Astra 1.7</div></td>
+                <td>214</td>
+                <td>периметр</td>
+                <td class="nowrap"><span class="badge b-p1">осталось 18 ч</span></td>
+                <td><button class="btn sm primary" onclick="go('update')">Закрыть</button></td>
+              </tr>
+              <tr>
+                <td><span class="badge b-p0">P0</span></td>
+                <td><span class="name">CVE-2026-39110</span> <span class="badge b-violet">KEV</span></td>
+                <td>Windows Server 2019<div class="muted">KB5046615</div></td>
+                <td>63</td>
+                <td>внутренняя</td>
+                <td class="nowrap"><span class="badge b-p1">осталось 1 д 4 ч</span></td>
+                <td><button class="btn sm" onclick="go('update')">План</button></td>
+              </tr>
+              <tr>
+                <td><span class="badge b-p1">P1</span></td>
+                <td><span class="name">CVE-2026-37045</span></td>
+                <td>nginx 1.24.0<div class="muted">Ubuntu 24.04</div></td>
+                <td>38</td>
+                <td>периметр</td>
+                <td class="nowrap"><span class="badge b-p3">4 дня</span></td>
+                <td><button class="btn sm" onclick="go('update')">План</button></td>
+              </tr>
+              <tr>
+                <td><span class="badge b-p2">P2</span></td>
+                <td><span class="name">CVE-2026-33112</span></td>
+                <td>7-Zip 19.00<div class="muted">АРМ Windows 10</div></td>
+                <td>402</td>
+                <td>АРМ</td>
+                <td class="nowrap"><span class="badge b-p3">21 день</span></td>
+                <td><button class="btn sm" onclick="go('update')">План</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 2. АКТИВЫ ============ -->
+      <section class="screen" id="s-assets">
+        <h1>Активы</h1>
+        <p class="sub">1 842 хоста под управлением · 47 неучтённых обнаружено сетевым сканированием</p>
+
+        <div class="chips">
+          <button class="chip active">Все (1 889)</button>
+          <button class="chip">Серверы (312)</button>
+          <button class="chip">АРМ (1 530)</button>
+          <button class="chip">Без агента (47)</button>
+          <button class="chip">Критичные (86)</button>
+          <button class="chip">Astra (442)</button>
+          <button class="chip">Windows (331)</button>
+        </div>
+
+        <div class="card pad0">
+          <table>
+            <thead>
+              <tr><th>Хост</th><th>ОС</th><th>Критичность</th><th>Находки</th><th>Агент</th><th>Доверие</th><th>Последний контакт</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="name">msk-dc-01.corp</td>
+                <td>Windows Server 2019<div class="muted mono">10.10.4.11</div></td>
+                <td><span class="badge b-p0">критичный</span></td>
+                <td><span class="badge b-p0">3 P0</span> <span class="muted">11 всего</span></td>
+                <td><span class="dot d-ok"></span>online</td>
+                <td><span class="badge b-ok">подпись ок</span></td>
+                <td class="muted nowrap">2 мин назад</td>
+              </tr>
+              <tr>
+                <td class="name">msk-db-01.corp</td>
+                <td>Ubuntu 22.04<div class="muted mono">10.10.5.21</div></td>
+                <td><span class="badge b-p0">критичный</span></td>
+                <td><span class="badge b-p1">1 P1</span> <span class="muted">7 всего</span></td>
+                <td><span class="dot d-ok"></span>online</td>
+                <td><span class="badge b-ok">подпись ок</span></td>
+                <td class="muted nowrap">1 мин назад</td>
+              </tr>
+              <tr>
+                <td class="name">spb-web-03.corp</td>
+                <td>Ubuntu 24.04<div class="muted mono">10.20.1.33</div></td>
+                <td><span class="badge b-p1">высокий</span></td>
+                <td><span class="badge b-p0">2 P0</span> <span class="muted">19 всего</span></td>
+                <td><span class="dot d-ok"></span>online</td>
+                <td><span class="badge b-ok">подпись ок</span></td>
+                <td class="muted nowrap">3 мин назад</td>
+              </tr>
+              <tr>
+                <td class="name">astr-arm-114.corp</td>
+                <td>Astra Linux 1.7<div class="muted mono">10.30.7.114</div></td>
+                <td><span class="badge b-p2">средний</span></td>
+                <td><span class="badge b-p2">4 P2</span> <span class="muted">12 всего</span></td>
+                <td><span class="dot d-warn"></span>офлайн 3 д</td>
+                <td><span class="badge b-mute">не проверено</span></td>
+                <td class="muted nowrap">15 дек, 18:02</td>
+              </tr>
+              <tr>
+                <td class="name">msk-fs-02.corp</td>
+                <td>Windows Server 2016<div class="muted mono">10.10.6.12</div></td>
+                <td><span class="badge b-p1">высокий</span></td>
+                <td><span class="badge b-p1">1 P1</span> <span class="muted">9 всего</span></td>
+                <td><span class="dot d-ok"></span>online</td>
+                <td><span class="badge b-ok">подпись ок</span></td>
+                <td class="muted nowrap">4 мин назад</td>
+              </tr>
+              <tr>
+                <td class="name">10.40.9.77 <span class="badge b-p2">неучтённый</span></td>
+                <td class="muted">определяется…</td>
+                <td><span class="badge b-p3">неизвестно</span></td>
+                <td class="muted">—</td>
+                <td><span class="dot d-bad"></span>нет агента</td>
+                <td class="muted">—</td>
+                <td class="muted nowrap">обнаружен 17:40</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Отдельная метрика «активы без агента» — то, что чаще всего открывает глаза руководству: агент видит только то, куда его поставили.</p>
+      </section>
+
+      <!-- ============ 3. НАХОДКИ ============ -->
+      <section class="screen" id="s-findings">
+        <h1>Находки</h1>
+        <p class="sub">312 открытых · 12 сверх SLA · 4 ожидают решения по риску</p>
+
+        <div class="chips">
+          <button class="chip active">Все</button>
+          <button class="chip">P0 · 12</button>
+          <button class="chip">P1 · 47</button>
+          <button class="chip">P2 · 168</button>
+          <button class="chip">P3 · 85</button>
+          <button class="chip">KEV · 9</button>
+          <button class="chip">Ожидают триажа · 6</button>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns:1.25fr 1fr">
+          <div class="card pad0">
+            <table>
+              <thead><tr><th>Приоритет</th><th>Уязвимость</th><th>ПО</th><th>Хостов</th><th>Источник</th></tr></thead>
+              <tbody>
+                <tr class="selected">
+                  <td><span class="badge b-p0">P0</span></td>
+                  <td class="name">CVE-2026-41882</td><td>OpenSSL 3.0.2</td><td>214</td>
+                  <td class="muted">USN-7123-1</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p0">P0</span></td>
+                  <td class="name">CVE-2026-39110</td><td>Windows Server 2019</td><td>63</td>
+                  <td class="muted">MSRC</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p1">P1</span></td>
+                  <td class="name">CVE-2026-37045</td><td>nginx 1.24.0</td><td>38</td>
+                  <td class="muted">USN-7099-1</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p1">P1</span></td>
+                  <td class="name">BDU:2026-04877</td><td>Astra 1.7 / libxml2</td><td>31</td>
+                  <td class="muted">Astra bulletin</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p2">P2</span></td>
+                  <td class="name">CVE-2026-33112</td><td>7-Zip 19.00</td><td>402</td>
+                  <td class="muted">NVD + CPE</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p2">P2</span></td>
+                  <td class="name">CVE-2026-31880</td><td>curl 8.5.0</td><td>176</td>
+                  <td class="muted">USN + OSV</td>
+                </tr>
+                <tr>
+                  <td><span class="badge b-p3">P3</span></td>
+                  <td class="name">CVE-2026-29011</td><td>vim 9.0</td><td>288</td>
+                  <td class="muted">Debian tracker</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- карточка находки -->
+          <div class="card">
+            <div class="row" style="margin-bottom:6px">
+              <span class="badge b-p0">P0</span>
+              <span class="badge b-violet">KEV</span>
+              <span class="badge b-ok">уверенность: высокая</span>
+              <span class="spacer"></span>
+              <button class="btn sm" onclick="toast('Ссылка скопирована')">Поделиться</button>
+            </div>
+            <h2 style="font-size:17px;margin:2px 0 2px">CVE-2026-41882</h2>
+            <div class="muted mono" style="margin-bottom:14px">BDU:2026-04512 · OpenSSL 3.0.2 · 214 хостов</div>
+
+            <div style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px">
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">Почему сработало</div>
+              <div style="font-size:13px;line-height:1.55">
+                Вендорский фид <b>USN-7123-1</b> сообщает: в сборке
+                <span class="mono">1.1.1f-1ubuntu2.22</span> уязвимость <b>не исправлена</b>, исправление — в
+                <span class="mono">1.1.1f-1ubuntu2.25</span>. Upstream-версия выглядит «новее», но backport
+                отсутствует — поэтому сравнение по строке версии здесь дало бы ложное «чисто».
+              </div>
+            </div>
+
+            <div class="est" style="margin-bottom:14px">
+              <div><div class="l">CVSS v3.1</div><div class="v">9.8</div></div>
+              <div><div class="l">EPSS</div><div class="v">0,94</div></div>
+              <div><div class="l">Эксплойт</div><div class="v" style="color:#b91c1c">в дикой</div></div>
+            </div>
+
+            <div style="font-size:13px;line-height:1.9;margin-bottom:16px">
+              <div><span class="muted">Устранение:</span> <span class="mono">openssl 3.0.2-0ubuntu1.18</span></div>
+              <div><span class="muted">Требуется перезагрузка:</span> да (214 хостов)</div>
+              <div><span class="muted">Доступные откаты:</span> снапшот LVM (198), бэкап ВМ (16)</div>
+              <div><span class="muted">SLA:</span> осталось 18 часов</div>
+            </div>
+
+            <div class="row">
+              <button class="btn primary" onclick="go('update')">Сформировать план</button>
+              <button class="btn" onclick="toast('Заявка CHG-4413 создана в ITSM')">Заявка в ITSM</button>
+              <button class="btn" onclick="toast('Открыт диалог принятия риска')">Принять риск</button>
+            </div>
+            <p class="note">«Принять риск» требует владельца, причину, компенсирующую меру и срок — иначе кнопка недоступна.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. ОБНОВЛЕНИЕ ============ -->
+      <section class="screen" id="s-update">
+        <h1>Обновление</h1>
+        <p class="sub">План изменений — объект первого класса: кто одобрил, что входило, чем закончилось</p>
+
+        <div class="actions3">
+          <div class="action">
+            <h3>Проверить</h3>
+            <p>Считает, что будет установлено, где и с какими рисками. Ничего не меняет.</p>
+            <button class="btn" onclick="setState('plan');toast('План пересчитан: 1 842 хоста, 312 ГБ')">Пересчитать план</button>
+          </div>
+          <div class="action rec">
+            <h3>Обновить безопасно <span class="badge b-ok">рекомендуется</span></h3>
+            <p>Волны 1% → 10% → 40% → 100%, лимит параллелизма, авто-пауза при отказах &gt; 3%.</p>
+            <button class="btn primary" onclick="setState('running')">Запустить волны</button>
+          </div>
+          <div class="action">
+            <h3>Обновить всё сейчас</h3>
+            <p>Ручное подтверждение, причина, номер заявки и второй согласующий при охвате &gt; 50 хостов.</p>
+            <button class="btn ghost-danger" onclick="openModal()">Продолжить…</button>
+          </div>
+        </div>
+
+        <!-- состояние: план -->
+        <div id="state-plan">
+          <div class="card" style="margin-bottom:16px">
+            <div class="plan-head">
+              <div>
+                <h2 style="margin:0 0 2px">План изменений CHG-4412</h2>
+                <div class="muted" style="font-size:12.5px">Только обновления безопасности · ядро и драйверы исключены · окно 22:00–06:00</div>
+              </div>
+              <span class="spacer"></span>
+              <span class="badge b-p2">ожидает одобрения</span>
+            </div>
+
+            <div class="est">
+              <div><div class="l">Хостов</div><div class="v">1 842</div></div>
+              <div><div class="l">Пакетов</div><div class="v">4 217</div></div>
+              <div><div class="l">Объём</div><div class="v">312 ГБ</div></div>
+              <div><div class="l">Из кэша</div><div class="v">240 ГБ</div></div>
+              <div><div class="l">Перезагрузок</div><div class="v">1 511</div></div>
+              <div><div class="l">Оценка</div><div class="v">2 ч 40 м</div></div>
+            </div>
+
+            <div class="warnbox">
+              <h4>Исключено автоматически — 27 хостов, требуется решение</h4>
+              <ul>
+                <li>4 контроллера домена, 2 узла кластера БД, 3 гипервизора</li>
+                <li>9 хостов без свежего бэкапа (проверено через Veeam / Proxmox API)</li>
+                <li>6 хостов с активными сессиями пользователей</li>
+                <li>5 хостов с менее 3 ГБ свободного места</li>
+              </ul>
+            </div>
+
+            <div class="row" style="gap:14px;font-size:12.5px;color:var(--muted)">
+              <span><span class="dot d-warn"></span>Риск регрессии: ядро 610 · NVIDIA/DKMS 14 · .NET 22</span>
+              <span><span class="dot d-ok"></span>Подписи пакетов проверены</span>
+              <span><span class="dot d-ok"></span>План подписан ключом ed25519:2026-Q4</span>
+            </div>
+
+            <div class="row" style="margin-top:16px">
+              <button class="btn primary" onclick="setState('running')">Одобрить и запустить</button>
+              <button class="btn" onclick="toast('Скоуп изменён: 27 критичных хостов исключены окончательно')">Исключить 27 навсегда</button>
+              <button class="btn" onclick="toast('План экспортирован в XLSX')">Экспорт плана</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- состояние: выполняется -->
+        <div id="state-running" class="hidden">
+          <div class="card" style="margin-bottom:16px">
+            <div class="row" style="margin-bottom:4px">
+              <h2 style="margin:0">Кампания CHG-4412 · волна 2 из 4</h2>
+              <span class="spacer"></span>
+              <span class="badge b-info">идёт</span>
+              <span class="muted" style="font-size:12.5px">649 / 1 842 · осталось ~1 ч 10 м</span>
+            </div>
+            <div class="bar" style="height:10px;margin:10px 0 18px"><i style="width:35%"></i></div>
+
+            <div class="waves">
+              <div class="wave">
+                <div class="w-name"><span class="dot d-ok"></span>Волна 0 · 1%</div>
+                <div class="bar ok"><i style="width:100%"></i></div>
+                <div class="muted">18 / 18 · отказов 0</div>
+              </div>
+              <div class="wave">
+                <div class="w-name"><span class="dot d-ok"></span>Волна 1 · 10%</div>
+                <div class="bar ok"><i style="width:100%"></i></div>
+                <div class="muted">184 / 184 · отказов 1</div>
+              </div>
+              <div class="wave">
+                <div class="w-name"><span class="dot d-warn"></span>Волна 2 · 40%</div>
+                <div class="bar"><i style="width:55%"></i></div>
+                <div class="muted">447 / 737</div>
+              </div>
+              <div class="wave">
+                <div class="w-name"><span class="dot d-off"></span>Волна 3 · остаток</div>
+                <div class="bar"><i style="width:0%"></i></div>
+                <div class="muted">ожидает</div>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:16px">
+              <button class="btn" onclick="toast('Пауза: новые хосты не берутся, текущие транзакции доигрывают')">Пауза</button>
+              <button class="btn ghost-danger" onclick="toast('Стоп: очередь очищена. Идущие установки будут завершены — прерывать dpkg нельзя')">Остановить</button>
+              <span class="spacer"></span>
+              <span class="badge b-p2">порог авто-паузы: 3% (сейчас 0,2%)</span>
+            </div>
+          </div>
+
+          <div class="card pad0">
+            <div class="row" style="padding:14px 16px 10px">
+              <h2 style="margin:0">Хосты в работе</h2>
+              <span class="spacer"></span>
+              <span class="badge b-mute">обновление в реальном времени</span>
+            </div>
+            <table>
+              <thead><tr><th>Хост</th><th>ОС</th><th>Состояние</th><th>Шаг</th><th>Длительность</th></tr></thead>
+              <tbody>
+                <tr><td class="name">spb-web-12.corp</td><td>Ubuntu 24.04</td><td><span class="badge b-info">установка</span></td><td class="muted">openssl, libssl3</td><td class="muted">00:41</td></tr>
+                <tr><td class="name">msk-arm-208.corp</td><td>Windows 10</td><td><span class="badge b-p2">ожидает перезагрузки</span></td><td class="muted">KB5046615</td><td class="muted">12:08</td></tr>
+                <tr><td class="name">astr-srv-04.corp</td><td>Astra 1.8</td><td><span class="badge b-ok">проверка версии</span></td><td class="muted">verify_version</td><td class="muted">00:06</td></tr>
+                <tr><td class="name">msk-fs-07.corp</td><td>Windows Server 2022</td><td><span class="badge b-ok">готово</span></td><td class="muted">2 обновления</td><td class="muted">08:22</td></tr>
+                <tr><td class="name">spb-db-02.corp</td><td>Debian 12</td><td><span class="badge b-p1">откат: снапшот LVM</span></td><td class="muted">post-check не пройден</td><td class="muted">03:15</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- состояние: готово -->
+        <div id="state-done" class="hidden">
+          <div class="card">
+            <div class="row" style="margin-bottom:10px">
+              <h2 style="margin:0">Кампания CHG-4412 завершена</h2>
+              <span class="spacer"></span>
+              <span class="badge b-ok">1 811 успешно · 3 отката · 28 вручную</span>
+            </div>
+            <p class="muted" style="margin-top:0">Находок закрыто: 289 из 312. Отчёт и evidence pack готовы к выгрузке.</p>
+            <div class="row">
+              <button class="btn primary" onclick="toast('Отчёт XLSX + PDF сформирован')">Скачать отчёт</button>
+              <button class="btn" onclick="toast('28 хостов добавлены в задачу ручного разбора')">Что требует рук (28)</button>
+              <button class="btn" onclick="setState('plan')">Вернуться к плану</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <span class="btn-link" style="cursor:pointer" onclick="setState('plan')">план</span>
+          <span class="muted">→</span>
+          <span class="btn-link" style="cursor:pointer" onclick="setState('running')">выполняется</span>
+          <span class="muted">→</span>
+          <span class="btn-link" style="cursor:pointer" onclick="setState('done')">готово</span>
+          <span class="spacer"></span>
+          <span class="muted" style="font-size:12px">демо-переключатель состояний</span>
+        </div>
+      </section>
+
+      <!-- ============ 5. АГЕНТЫ И ДОВЕРИЕ ============ -->
+      <section class="screen" id="s-trust">
+        <h1>Агенты и доверие</h1>
+        <p class="sub">Агент не доверяет серверу — он доверяет подписи и локальной политике</p>
+
+        <div class="card" style="margin-bottom:16px">
+          <h2>Цепочка доверия</h2>
+          <div class="chain">
+            <div class="node key">
+              <div class="t">Корневой ключ</div>
+              <div class="s">HSM, offline. Подписывает только промежуточный CA</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <div class="t">Signing service</div>
+              <div class="s">Проверяет политику плана, подписывает задание ed25519. API-сервер ключа не имеет</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <div class="t">Транспорт mTLS</div>
+              <div class="s">Взаимная аутентификация, pinned CA. Агент слушает 0 портов</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node good">
+              <div class="t">Агент: 6 проверок</div>
+              <div class="s">подпись · хост · срок · seq · allowlist · локальная политика</div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <div class="t">Привилегированный хелпер</div>
+              <div class="s">7 типизированных операций, unix-socket + проверка uid</div>
+            </div>
+          </div>
+          <p class="note">Два независимых замка: транспорт (mTLS) и содержимое (подпись + allowlist). Компрометация API-сервера не даёт подписать произвольную команду.</p>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="label">Агентов online</div><div class="val">1 795 <small>из 1 842</small></div><div class="delta flat">97,4%</div></div>
+          <div class="kpi"><div class="label">Сертификаты &lt; 14 дней</div><div class="val">21</div><div class="delta flat">ротация автоматическая</div></div>
+          <div class="kpi"><div class="label">Отозвано доверие</div><div class="val">2</div><div class="delta flat">требуют переустановки</div></div>
+          <div class="kpi"><div class="label">Заданий без подписи</div><div class="val" style="color:#b91c1c">0</div><div class="delta down">за 30 дней</div></div>
+        </div>
+
+        <div class="grid-2b" style="margin-bottom:16px">
+          <div class="card">
+            <h2>Ключи и подпись</h2>
+            <table>
+              <tbody>
+                <tr><td>Ключ подписи заданий</td><td class="mono">ed25519:2026-Q4</td><td><span class="badge b-ok">HSM</span></td></tr>
+                <tr><td>Действует до</td><td class="mono">2027-01-31</td><td><span class="badge b-p2">43 дня</span></td></tr>
+                <tr><td>Промежуточный CA</td><td class="mono">contour-int-ca-2</td><td><span class="badge b-ok">активен</span></td></tr>
+                <tr><td>Корневой CA</td><td class="mono">contour-root-ca</td><td><span class="badge b-mute">offline</span></td></tr>
+                <tr><td>Последняя ротация CA</td><td class="mono">2026-06-11</td><td><span class="badge b-ok">cross-sign</span></td></tr>
+              </tbody>
+            </table>
+            <p class="note">Ротация ключа — плановая процедура с двумя trust anchor на переходный период.</p>
+          </div>
+
+          <div class="card">
+            <h2>Пример подписанного задания</h2>
+<pre class="code">{
+  <span class="k">"job_id"</span>: <span class="s">"01JQ8Z3K7YB2N9V4Q1T6R8M2XA"</span>,
+  <span class="k">"plan_id"</span>: <span class="s">"CHG-4412"</span>,
+  <span class="k">"host_id"</span>: <span class="s">"9f2c1d8e-…"</span>,      <span class="c">← хост внутри подписи</span>
+  <span class="k">"seq"</span>: <span class="s">18422</span>,                <span class="c">← защита от replay</span>
+  <span class="k">"expires_at"</span>: <span class="s">"2026-12-19T21:04Z"</span>,
+  <span class="k">"action"</span>: <span class="s">"install_packages"</span>, <span class="c">← только allowlist</span>
+  <span class="k">"params"</span>: { <span class="k">"packages"</span>: [{ <span class="k">"name"</span>: <span class="s">"openssl"</span>,
+    <span class="k">"version"</span>: <span class="s">"3.0.2-0ubuntu1.18"</span>, <span class="k">"sha256"</span>: <span class="s">"…"</span> }],
+              <span class="k">"reboot"</span>: <span class="s">"if_required"</span> },
+  <span class="k">"signature"</span>: <span class="s">"base64(ed25519(…))"</span>
+}</pre>
+          </div>
+        </div>
+
+        <div class="kill" style="margin-bottom:16px">
+          <div class="txt">
+            <b>Стоп-кран</b>
+            <div class="muted" style="font-size:12.5px">Останавливает все активные кампании и запрещает подпись новых заданий. Доступен дежурному без согласования, с аудитом.</div>
+          </div>
+          <button class="btn danger" onclick="toast('Все кампании остановлены. Подпись новых заданий заблокирована.')">Остановить всё</button>
+        </div>
+
+        <div class="card pad0">
+          <div class="row" style="padding:14px 16px 10px">
+            <h2 style="margin:0">Агенты</h2>
+            <span class="spacer"></span>
+            <span class="badge b-ok">проверка подписи: 1 795 / 1 795</span>
+          </div>
+          <table>
+            <thead><tr><th>Хост</th><th>Версия агента</th><th>Сертификат до</th><th>Последний seq</th><th>Проверка задания</th><th>Доверие</th></tr></thead>
+            <tbody>
+              <tr><td class="name">msk-dc-01.corp</td><td class="mono">0.4.1</td><td class="mono">2027-02-11</td><td class="mono">18422</td><td><span class="badge b-ok">подпись ок</span></td><td><span class="badge b-ok">активно</span></td></tr>
+              <tr><td class="name">msk-db-01.corp</td><td class="mono">0.4.1</td><td class="mono">2027-01-29</td><td class="mono">18398</td><td><span class="badge b-ok">подпись ок</span></td><td><span class="badge b-ok">активно</span></td></tr>
+              <tr><td class="name">spb-web-03.corp</td><td class="mono">0.4.0</td><td class="mono">2027-03-04</td><td class="mono">18371</td><td><span class="badge b-ok">подпись ок</span></td><td><span class="badge b-ok">активно</span></td></tr>
+              <tr><td class="name">astr-arm-114.corp</td><td class="mono">0.3.9</td><td class="mono">2027-01-12</td><td class="mono">17902</td><td><span class="badge b-mute">офлайн</span></td><td><span class="badge b-ok">активно</span></td></tr>
+              <tr><td class="name">old-nb-077.corp</td><td class="mono">0.3.2</td><td class="mono">2026-12-02</td><td class="mono">—</td><td><span class="badge b-p0">отклонено</span></td><td><span class="badge b-p0">отозвано</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Агент не слушает портов, не принимает команды из локальных файлов и не имеет действий «выполнить скрипт» или «выполнить команду» — их нет в протоколе.</p>
+      </section>
+
+      <!-- ============ 6. ОТЧЁТЫ ============ -->
+      <section class="screen" id="s-reports">
+        <h1>Отчёты</h1>
+        <p class="sub">Все отчёты воспроизводимы: привязаны к снимку знаний на дату</p>
+
+        <div class="grid-2b">
+          <div class="card">
+            <h2>Отчёт для руководства</h2>
+            <p class="muted" style="font-size:12.5px;margin-top:0">Одна страница: риск, тренд, сроки, что мешает. PDF + XLSX.</p>
+            <div class="row"><button class="btn" onclick="toast('PDF сформирован')">PDF</button><button class="btn" onclick="toast('XLSX сформирован')">XLSX</button></div>
+          </div>
+          <div class="card">
+            <h2>Evidence pack для аудитора</h2>
+            <p class="muted" style="font-size:12.5px;margin-top:0">Версия до/после по каждому хосту, подписи, логи, кто одобрил.</p>
+            <div class="row"><button class="btn" onclick="toast('Пакет собран: 1 842 хоста, 96 МБ')">Собрать</button></div>
+          </div>
+          <div class="card">
+            <h2>Реестр уязвимостей по форме</h2>
+            <p class="muted" style="font-size:12.5px;margin-top:0">Выгрузка с маппингом на меры регулятора (валидируется с аудитором).</p>
+            <div class="row"><button class="btn" onclick="toast('Форма выгружена')">Выгрузить</button></div>
+          </div>
+          <div class="card">
+            <h2>Снимок знаний</h2>
+            <p class="muted" style="font-size:12.5px;margin-top:0">KB-2026.12.18 · 86 412 записей БДУ, 312 004 CVE, 1 421 KEV. Хэш зафиксирован.</p>
+            <div class="row"><button class="btn" onclick="toast('Снимок зафиксирован')">Зафиксировать</button></div>
+          </div>
+        </div>
+
+        <div class="card pad0" style="margin-top:16px">
+          <table>
+            <thead><tr><th>Отчёт</th><th>Период</th><th>Снимок знаний</th><th>Кто сформировал</th><th>Статус</th></tr></thead>
+            <tbody>
+              <tr><td class="name">Квартальный отчёт ИБ</td><td>Q4 2026</td><td class="mono">KB-2026.12.18</td><td>А. Иванов</td><td><span class="badge b-ok">готов</span></td></tr>
+              <tr><td class="name">Закрытие замечаний аудита</td><td>декабрь 2026</td><td class="mono">KB-2026.12.11</td><td>А. Иванов</td><td><span class="badge b-ok">готов</span></td></tr>
+              <tr><td class="name">Отчёт по кампании CHG-4412</td><td>18.12.2026</td><td class="mono">KB-2026.12.18</td><td>система</td><td><span class="badge b-info">формируется</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <h3>Обновить всё сейчас</h3>
+    <p>Действие затронет <b>1 842 хоста</b> и потребует <b>1 511 перезагрузок</b>. Исключения по умолчанию
+      (DC, кластеры, гипервизоры, хосты без бэкапа) сохранены. Продолжайте только при наличии окна и заявки.</p>
+    <label style="font-size:12px;color:var(--muted)">Введите <b style="color:var(--ink)">ОБНОВИТЬ</b> для подтверждения</label>
+    <input id="confirmInput" placeholder="ОБНОВИТЬ" style="margin-top:6px" autocomplete="off">
+    <div class="foot">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn danger" id="confirmBtn" disabled onclick="closeModal();setState('running');toast('Запущено. Причина и заявка записаны в аудит.')">Запустить</button>
+    </div>
+    <p class="note">Причина и номер заявки обязательны; при охвате &gt; 50 хостов требуется второй согласующий.</p>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+  const crumb = document.getElementById('crumb');
+  const titles = {
+    overview:'Обзор', assets:'Активы', findings:'Находки',
+    update:'Обновление', trust:'Агенты и доверие', reports:'Отчёты'
+  };
+
+  function go(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n =>
+      n.classList.toggle('active', n.dataset.target === id));
+    crumb.textContent = titles[id];
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  document.querySelectorAll('.nav-item').forEach(n =>
+    n.addEventListener('click', () => go(n.dataset.target)));
+
+  function setState(state){
+    ['plan','running','done'].forEach(s => {
+      document.getElementById('state-' + s).classList.toggle('hidden', s !== state);
+    });
+  }
+
+  const overlay = document.getElementById('overlay');
+  const input = document.getElementById('confirmInput');
+  const confirmBtn = document.getElementById('confirmBtn');
+  function openModal(){ overlay.classList.remove('hidden'); input.value=''; confirmBtn.disabled=true; input.focus(); }
+  function closeModal(){ overlay.classList.add('hidden'); }
+  input.addEventListener('input', () => { confirmBtn.disabled = input.value.trim().toUpperCase() !== 'ОБНОВИТЬ'; });
+  overlay.addEventListener('click', e => { if(e.target === overlay) closeModal(); });
+
+  let t;
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(t);
+    t = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+</script>
+</body>
+</html>

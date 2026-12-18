@@ -12,3 +12,6 @@
 - [docs/03-weaknesses.md](docs/03-weaknesses.md) — слабости и риски идеи
 - [docs/04-roadmap-and-improvements.md](docs/04-roadmap-and-improvements.md) — MVP, этапы, команда, улучшения
 - [docs/05-one-click-update.md](docs/05-one-click-update.md) — режим «обновить всё по кнопке»: план, ограждения, отчёт
+- [docs/06-agent-trust.md](docs/06-agent-trust.md) — как агент принимает команды только от сервера (модель доверия)
+- [docs/07-ui.md](docs/07-ui.md) — визуал и UX
+- [ui/prototype.html](ui/prototype.html) — интерактивный прототип интерфейса (открыть в браузере)
