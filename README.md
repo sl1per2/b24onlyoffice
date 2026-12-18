@@ -1,1 +1,13 @@
 # b24onlyoffice
+
+## Платформа управления уязвимостями и обновлениями — концепция
+
+Проектный разбор идеи клиент-серверной системы: инвентаризация ПО → сверка с БДУ ФСТЭК / CVE /
+вендорскими фидами → критичность → установка обновлений и ПО на рабочих станциях и серверах →
+зеркало репозиториев → дашборд.
+
+- [docs/README.md](docs/README.md) — краткий вердикт, главные выводы, навигация
+- [docs/01-architecture.md](docs/01-architecture.md) — как система работает
+- [docs/02-remediation-and-platforms.md](docs/02-remediation-and-platforms.md) — исправления, ОС, репозитории, безопасность платформы
+- [docs/03-weaknesses.md](docs/03-weaknesses.md) — слабости и риски идеи
+- [docs/04-roadmap-and-improvements.md](docs/04-roadmap-and-improvements.md) — MVP, этапы, команда, улучшения
